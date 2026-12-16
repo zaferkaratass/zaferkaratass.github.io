@@ -3,7 +3,31 @@ const bank={"easy":[["Bir haftada kaç gün var?","7","5","6","8",0],["Bir yıld
 let level='easy',qs=[],i=0,points=0,good=0,clock,locked=false;const $=id=>document.getElementById(id);
 function choose(l,b){level=l;document.querySelectorAll('#levels button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')}
 function refreshRecords(){let r=JSON.parse(localStorage.getItem('hbb_records')||'{"best":0,"cups":0}');$('records').textContent='⭐ Rekor: '+r.best+' puan  ·  🏆 Kupalar: '+r.cups}refreshRecords();function view(s){['home','quiz','result'].forEach(x=>$(x).classList.toggle('hide',x!==s))}
-function start(){$('trophy').style.display='block';clearInterval(clock);let key='hbb_seen_'+level,seen=JSON.parse(localStorage.getItem(key)||'[]'),remaining=bank[level].map((_,j)=>j).filter(j=>!seen.includes(j));if(remaining.length<10){seen=[];remaining=bank[level].map((_,j)=>j)}let selected=remaining.sort(()=>Math.random()-.5).slice(0,10);localStorage.setItem(key,JSON.stringify([...seen,...selected]));qs=selected.map(j=>bank[level][j]);i=points=good=0;view('quiz');draw()}
+function start(){
+  $('trophy').style.display='block';clearInterval(clock);
+  const key='hbb_seen_'+level, lastKey='hbb_last_'+level;
+  const pool=bank[level], all=pool.map((_,j)=>j);
+  let seen;try{seen=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){seen=[]}
+  if(!Array.isArray(seen))seen=[];
+  seen=seen.filter(j=>Number.isInteger(j)&&j>=0&&j<pool.length);
+  let previous;try{previous=JSON.parse(localStorage.getItem(lastKey)||'[]')}catch(e){previous=[]}
+  if(!Array.isArray(previous))previous=[];
+  const lastQuestions=new Set(previous.map(j=>pool[j]?.[0]).filter(Boolean));
+  const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a};
+  let unused=shuffle(all.filter(j=>!seen.includes(j)));
+  let selected=unused.slice(0,10);
+  if(selected.length<10){
+    const needed=10-selected.length;
+    const selectedQuestions=new Set(selected.map(j=>pool[j][0]));
+    let next=shuffle(all.filter(j=>!selected.includes(j)&&!lastQuestions.has(pool[j][0])&&!selectedQuestions.has(pool[j][0])));
+    if(next.length<needed)next=next.concat(shuffle(all.filter(j=>!selected.includes(j)&&!next.includes(j)&&!selectedQuestions.has(pool[j][0]))));
+    selected=selected.concat(next.slice(0,needed));
+    seen=selected.slice();
+  }else{seen=[...seen,...selected]}
+  localStorage.setItem(key,JSON.stringify(seen));
+  localStorage.setItem(lastKey,JSON.stringify(selected));
+  qs=selected.map(j=>pool[j]);i=points=good=0;view('quiz');draw();
+}
 function beep(){if(!$('sound').checked)return;try{let c=new (window.AudioContext||window.webkitAudioContext)();[0,.13,.26].forEach(t=>{let o=c.createOscillator(),g=c.createGain();o.frequency.value=780;g.gain.value=.025;o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.06)});setTimeout(()=>c.close(),600)}catch(e){}}
 function vibrate(a){if($('vibration').checked&&navigator.vibrate)navigator.vibrate(a)}
 function draw(){locked=false;let q=qs[i];$('progress').textContent='Soru '+(i+1)+' / 10 · '+({easy:'KOLAY',medium:'ORTA',hard:'ZOR'}[level]);$('question').textContent=q[0];$('feedback').textContent='';$('choices').innerHTML='';let options=q.slice(1,5).map((v,k)=>({v,k})).sort(()=>Math.random()-.5);q._options=options;for(let n=0;n<4;n++){let b=document.createElement('button');b.className='answer';b.textContent='ABCD'[n]+') '+options[n].v;b.onclick=()=>answer(n);$('choices').appendChild(b)}let left=10;$('timer').textContent=left;$('timefill').style.width='100%';$('timefill').style.background='#45dfaa';clock=setInterval(()=>{left--;$('timer').textContent=left;$('timefill').style.width=(left*10)+'%';$('timefill').style.background=left<=3?'#ff5666':'#45dfaa';if(left<=3&&left>0){beep();vibrate([20,50,20,50,20])}if(left<=0)answer(-1)},1000)}
