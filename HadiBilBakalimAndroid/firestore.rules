@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/game/state {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['snapshot', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['snapshot', 'updatedAt'])
+        && request.resource.data.snapshot is string
+        && request.resource.data.snapshot.size() <= 65536
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
