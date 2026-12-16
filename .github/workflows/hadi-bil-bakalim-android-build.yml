@@ -1,0 +1,42 @@
+name: Hadi Bil Bakalım APK
+on:
+  push:
+    branches: [hadi-bil-bakalim-android]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HadiBilBakalimAndroid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Firebase configuration (optional)
+        env:
+          HBB_GOOGLE_SERVICES_JSON: ${{ secrets.HBB_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$HBB_GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$HBB_GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+      - name: Check game logic
+        run: node tests/check-game.cjs
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Signing fingerprints
+        run: gradle --no-daemon signingReport > signing-report.txt
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hadi_Bil_Bakalim_Android_Debug
+          path: |
+            HadiBilBakalimAndroid/app/build/outputs/apk/debug/app-debug.apk
+            HadiBilBakalimAndroid/signing-report.txt
