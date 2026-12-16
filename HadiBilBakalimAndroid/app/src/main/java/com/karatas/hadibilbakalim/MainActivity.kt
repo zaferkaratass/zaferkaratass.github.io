@@ -62,13 +62,13 @@ class MainActivity : ComponentActivity() {
     private var adsInitializing = false
     private var adShowing = false
     private val handledRounds = LinkedHashSet<String>()
-    private val background = Color.rgb(9, 11, 32)
+    private val appBackgroundColor = Color.rgb(9, 11, 32)
     private val gold = Color.rgb(255, 209, 106)
     private var activeGeneration = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = FrameLayout(this).apply { setBackgroundColor(background) }
+        root = FrameLayout(this).apply { setBackgroundColor(appBackgroundColor) }
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -210,7 +210,7 @@ class MainActivity : ComponentActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         val url = "https://appassets.androidplatform.net/assets/index.html"
         val w = WebView(this).apply {
-            setBackgroundColor(background)
+            setBackgroundColor(appBackgroundColor)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
